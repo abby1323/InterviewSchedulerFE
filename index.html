@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MockPrep — Interview Scheduler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ── Design tokens ─────────────────────────────────────────────── */
+:root {
+  --bg:        #0f1117;
+  --surface:   #181c27;
+  --surface2:  #1e2333;
+  --border:    #2a2f42;
+  --border2:   #363d54;
+  --text:      #e8eaf0;
+  --text2:     #8b92a8;
+  --text3:     #555d74;
+  --amber:     #f5a623;
+  --amber2:    #ffc657;
+  --amber-dim: rgba(245,166,35,0.12);
+  --green:     #3ecf8e;
+  --green-dim: rgba(62,207,142,0.12);
+  --red:       #f06060;
+  --red-dim:   rgba(240,96,96,0.12);
+  --blue:      #5b8dee;
+  --blue-dim:  rgba(91,141,238,0.12);
+  --radius:    10px;
+  --radius-lg: 16px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.4);
+}
+
+/* ── Reset ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+input, textarea, select, button { font-family: inherit; }
+a { text-decoration: none; color: inherit; }
+
+/* ── Auth screen ───────────────────────────────────────────────── */
+#auth-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(245,166,35,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 90%, rgba(91,141,238,0.06) 0%, transparent 60%),
+    var(--bg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  box-shadow: var(--shadow);
+}
+
+.auth-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--amber);
+  letter-spacing: -0.5px;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-logo-dot {
+  width: 8px; height: 8px;
+  background: var(--amber);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.auth-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
+}
+
+.auth-subtitle {
+  color: var(--text2);
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.tab-row {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 24px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab-btn.active {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.form-group { margin-bottom: 16px; }
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.form-input:focus { border-color: var(--amber); }
+.form-input::placeholder { color: var(--text3); }
+
+.form-select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+}
+
+.form-select:focus { border-color: var(--amber); }
+.form-select option { background: var(--surface); }
+
+.btn-primary {
+  width: 100%;
+  padding: 12px;
+  background: var(--amber);
+  color: #0f1117;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+
+.btn-primary:hover { background: var(--amber2); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.auth-error {
+  background: var(--red-dim);
+  border: 1px solid rgba(240,96,96,0.3);
+  color: var(--red);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+
+.auth-error.show { display: block; }
+
+/* ── App shell ─────────────────────────────────────────────────── */
+#app-screen { display: none; min-height: 100vh; }
+
+.topbar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--amber);
+  letter-spacing: -0.5px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.topbar-user {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.topbar-role-badge {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.role-student  { background: var(--blue-dim);  color: var(--blue); }
+.role-interviewer { background: var(--green-dim); color: var(--green); }
+.role-admin    { background: var(--amber-dim); color: var(--amber); }
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+.main-layout {
+  display: flex;
+  min-height: calc(100vh - 56px);
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────── */
+.sidebar {
+  width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 12px;
+  flex-shrink: 0;
+}
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text3);
+  padding: 0 10px;
+  margin-bottom: 8px;
+  margin-top: 20px;
+}
+
+.nav-section-label:first-child { margin-top: 0; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+}
+
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--amber-dim); color: var(--amber); }
+
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* ── Content area ──────────────────────────────────────────────── */
+.content {
+  flex: 1;
+  padding: 28px;
+  overflow-y: auto;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: var(--text2);
+  margin-top: 4px;
+}
+
+/* ── Cards ─────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+/* ── Stat tiles ────────────────────────────────────────────────── */
+.stat-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--amber);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text2);
+  font-weight: 500;
+}
+
+/* ── Status badges ─────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badge-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-pending   { background: rgba(245,166,35,0.15);  color: var(--amber); }
+.badge-approved  { background: var(--green-dim);        color: var(--green); }
+.badge-rejected  { background: var(--red-dim);          color: var(--red); }
+.badge-found     { background: var(--blue-dim);         color: var(--blue); }
+.badge-not-found { background: rgba(139,146,168,0.15);  color: var(--text2); }
+.badge-scheduled { background: var(--blue-dim);         color: var(--blue); }
+.badge-completed { background: var(--green-dim);        color: var(--green); }
+.badge-cancelled { background: var(--red-dim);          color: var(--red); }
+.badge-open      { background: var(--green-dim);        color: var(--green); }
+.badge-booked    { background: var(--amber-dim);        color: var(--amber); }
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.btn-amber  { background: var(--amber); color: #0f1117; }
+.btn-amber:hover { background: var(--amber2); }
+.btn-ghost  { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+.btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+.btn-green  { background: var(--green-dim); color: var(--green); border: 1px solid rgba(62,207,142,0.2); }
+.btn-green:hover { background: rgba(62,207,142,0.2); }
+.btn-red    { background: var(--red-dim); color: var(--red); border: 1px solid rgba(240,96,96,0.2); }
+.btn-red:hover { background: rgba(240,96,96,0.2); }
+.btn-blue   { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(91,141,238,0.2); }
+.btn-blue:hover { background: rgba(91,141,238,0.2); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Tables ────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+
+/* ── Profile fields ────────────────────────────────────────────── */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.profile-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text3);
+  margin-bottom: 4px;
+}
+
+.profile-field .field-value {
+  font-size: 14px;
+  color: var(--text);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Modal ─────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: var(--shadow);
+  transform: translateY(8px);
+  transition: transform 0.2s;
+}
+
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* ── Toast ─────────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--text);
+  z-index: 300;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  max-width: 320px;
+}
+
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: rgba(62,207,142,0.4); }
+.toast.error   { border-color: rgba(240,96,96,0.4); }
+
+/* ── Empty state ───────────────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text3);
+}
+
+.empty-state svg { width: 40px; height: 40px; margin: 0 auto 12px; opacity: 0.4; }
+.empty-state p { font-size: 14px; }
+
+/* ── Loading ───────────────────────────────────────────────────── */
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(15,17,23,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 400;
+  display: none;
+}
+
+.loading-overlay.show { display: flex; }
+
+/* ── Rating stars ──────────────────────────────────────────────── */
+.rating-stars { color: var(--amber); font-size: 14px; letter-spacing: 2px; }
+
+/* ── Divider ───────────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ── Inline row ────────────────────────────────────────────────── */
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+/* ── Tag list ──────────────────────────────────────────────────── */
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag {
+  font-size: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .profile-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════
+     AUTH SCREEN
+════════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-dot"></div>
+      MockPrep
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+
+    <!-- Login form -->
+    <div id="login-form">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-subtitle">Sign in to your account to continue</div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••••"/>
+      </div>
+      <button class="btn-primary" onclick="handleLogin()">Sign In</button>
+    </div>
+
+    <!-- Register form -->
+    <div id="register-form" style="display:none">
+      <div class="auth-title">Create account</div>
+      <div class="auth-subtitle">Join the platform to schedule mock interviews</div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-select" id="reg-role" onchange="onRoleChange()">
+          <option value="">Select your role</option>
+          <option value="STUDENT">Student</option>
+          <option value="INTERVIEWER">Interviewer</option>
+          <option value="PLACEMENT_ADMIN">Placement Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" id="reg-name" placeholder="Your full name"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="reg-password" placeholder="Min 8 characters"/>
+      </div>
+      <!-- Student fields -->
+      <div id="student-fields" style="display:none">
+        <div class="form-group">
+          <label class="form-label">College</label>
+          <input class="form-input" type="text" id="reg-college" placeholder="Your college name"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Branch</label>
+          <input class="form-input" type="text" id="reg-branch" placeholder="e.g. Computer Science"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Role</label>
+          <input class="form-input" type="text" id="reg-target-role" placeholder="e.g. Java Backend Developer"/>
+        </div>
+      </div>
+      <!-- Interviewer fields -->
+      <div id="interviewer-fields" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Company</label>
+          <input class="form-input" type="text" id="reg-company" placeholder="Your company"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Broad Expertise Branch</label>
+          <input class="form-input" type="text" id="reg-expertise-branch" placeholder="e.g. Backend, Frontend, DevOps"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Years of Experience</label>
+          <input class="form-input" type="number" id="reg-experience" placeholder="e.g. 5" min="0" step="0.5"/>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="handleRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     APP SCREEN
+════════════════════════════════════════════════ -->
+<div id="app-screen">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">MockPrep</div>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbar-email"></span>
+      <span class="topbar-role-badge" id="topbar-role"></span>
+      <button class="btn-logout" onclick="handleLogout()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <!-- Content -->
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     MODAL
+════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════
+const API = 'https://interviewscheduler-8mg3.onrender.com';
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let state = {
+  token: localStorage.getItem('token') || null,
+  email: localStorage.getItem('email') || null,
+  role:  localStorage.getItem('role')  || null,
+};
+
+// ══════════════════════════════════════════════════════
+// API HELPER
+// ══════════════════════════════════════════════════════
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (state.token) opts.headers['Authorization'] = `Bearer ${state.token}`;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.msg || 'Request failed');
+  return json.data;
+}
+
+// ══════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════════════
+// LOADING
+// ══════════════════════════════════════════════════════
+function setLoading(v) {
+  document.getElementById('loading').classList.toggle('show', v);
+}
+
+// ══════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════
+function openModal(title, bodyHtml, actions) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  const actEl = document.getElementById('modal-actions');
+  actEl.innerHTML = '';
+  actions.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = `btn ${a.cls || 'btn-ghost'}`;
+    btn.textContent = a.label;
+    btn.onclick = a.fn;
+    actEl.appendChild(btn);
+  });
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (i === 0) === (tab === 'login')));
+  document.getElementById('login-form').style.display    = tab === 'login'    ? '' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('auth-error').classList.remove('show');
+}
+
+function onRoleChange() {
+  const role = document.getElementById('reg-role').value;
+  document.getElementById('student-fields').style.display    = role === 'STUDENT'    ? '' : 'none';
+  document.getElementById('interviewer-fields').style.display = role === 'INTERVIEWER' ? '' : 'none';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return showAuthError('Please fill in all fields.');
+  try {
+    setLoading(true);
+    const data = await api('POST', '/api/auth/login', { email, password });
+    saveSession(data.token, email, detectRole(data.token));
+    initApp();
+  } catch(e) {
+    showAuthError(e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function handleRegister() {
+  const role = document.getElementById('reg-role').value;
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  if (!role || !name || !email || !password) return showAuthError('Please fill in all required fields.');
+  const body = { role, name, email, password };
+  if (role === 'STUDENT') {
+    body.college    = document.getElementById('reg-college').value.trim();
+    body.branch     = document.getElementById('reg-branch').value.trim();
+    body.targetRole = document.getElementById('reg-target-role').value.trim();
+  }
+  if (role === 'INTERVIEWER') {
+    body.company            = document.getElementById('reg-company').value.trim();
+    body.broadExpertiseBranch = document.getElementById('reg-expertise-branch').value.trim();
+    body.experienceInYears  = parseFloat(document.getElementById('reg-experience').value) || 0;
+  }
+  try {
+    setLoading(true);
+    const data = await api('POST', '/api/auth/register', body);
+    saveSession(data.token, email, role);
+    initApp();
+  } catch(e) {
+    showAuthError(e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function detectRole(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.role && payload.role[0]) return payload.role[0].authority;
+  } catch(e) {}
+  return state.role;
+}
+
+function saveSession(token, email, role) {
+  state = { token, email, role };
+  localStorage.setItem('token', token);
+  localStorage.setItem('email', email);
+  localStorage.setItem('role', role);
+}
+
+function handleLogout() {
+  localStorage.clear();
+  state = { token: null, email: null, role: null };
+  document.getElementById('auth-screen').style.display = '';
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+function initApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = '';
+  document.getElementById('topbar-email').textContent = state.email;
+  const roleEl = document.getElementById('topbar-role');
+  roleEl.textContent = state.role?.replace('_', ' ');
+  roleEl.className = 'topbar-role-badge ' + ({
+    STUDENT: 'role-student',
+    INTERVIEWER: 'role-interviewer',
+    PLACEMENT_ADMIN: 'role-admin'
+  }[state.role] || '');
+  buildNav();
+  navigateTo(getDefaultPage());
+}
+
+function getDefaultPage() {
+  return { STUDENT: 'profile', INTERVIEWER: 'iprofile', PLACEMENT_ADMIN: 'admin-requests' }[state.role] || 'profile';
+}
+
+// ══════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════
+const navConfig = {
+  STUDENT: [
+    { label: 'My Profile',      id: 'profile',   icon: iconUser },
+    { label: 'Expertise',       id: 'expertise', icon: iconStar },
+    { label: 'Availability',    id: 'slots',     icon: iconClock },
+    { label: 'My Request',      id: 'request',   icon: iconDoc },
+    { label: 'My Interview',    id: 'interview', icon: iconCalendar },
+  ],
+  INTERVIEWER: [
+    { label: 'My Profile',      id: 'iprofile',   icon: iconUser },
+    { label: 'Expertise',       id: 'iexpertise', icon: iconStar },
+    { label: 'Availability',    id: 'islots',     icon: iconClock },
+    { label: 'My Interviews',   id: 'iinterviews',icon: iconCalendar },
+  ],
+  PLACEMENT_ADMIN: [
+    { label: 'Pending Requests',  id: 'admin-requests',    icon: iconDoc },
+    { label: 'Approve Interviewers', id: 'admin-interviewers', icon: iconCheck },
+    { label: 'Matches',           id: 'admin-matches',     icon: iconLink },
+    { label: 'All Students',      id: 'admin-students',    icon: iconUsers },
+  ],
+};
+
+function buildNav() {
+  const items = navConfig[state.role] || [];
+  document.getElementById('sidebar').innerHTML = `
+    <div class="nav-section-label">Navigation</div>
+    ${items.map(item => `
+      <div class="nav-item" id="nav-${item.id}" onclick="navigateTo('${item.id}')">
+        ${item.icon()} <span>${item.label}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+function navigateTo(id) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById(`nav-${id}`);
+  if (nav) nav.classList.add('active');
+  renderPage(id);
+}
+
+// ══════════════════════════════════════════════════════
+// SVG ICONS
+// ══════════════════════════════════════════════════════
+const iconUser     = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>`;
+const iconStar     = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+const iconClock    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+const iconDoc      = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+const iconCalendar = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+const iconCheck    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>`;
+const iconLink     = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+const iconUsers    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+const iconPlus     = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+const iconTrash    = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
+
+// ══════════════════════════════════════════════════════
+// BADGE HELPER
+// ══════════════════════════════════════════════════════
+function badge(status) {
+  if (!status) return '';
+  const cls = 'badge-' + status.toLowerCase().replace('_', '-').replace(' ', '-');
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${status}</span>`;
+}
+
+function stars(rating) {
+  const r = Math.round(rating * 2) / 2;
+  return `<span class="rating-stars">${'★'.repeat(Math.floor(r))}${ r % 1 ? '½' : ''}${'☆'.repeat(5 - Math.ceil(r))}</span> <span style="color:var(--text2);font-size:13px">${rating.toFixed(1)}</span>`;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE RENDERER
+// ══════════════════════════════════════════════════════
+function renderPage(id) {
+  const content = document.getElementById('content');
+  content.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:200px"><div class="spinner"></div></div>`;
+  const pages = {
+    profile:    renderStudentProfile,
+    expertise:  renderExpertise,
+    slots:      renderSlots,
+    request:    renderRequest,
+    interview:  renderStudentInterview,
+    iprofile:   renderInterviewerProfile,
+    iexpertise: renderIExpertise,
+    islots:     renderISlots,
+    iinterviews: renderIInterviews,
+    'admin-requests':     renderAdminRequests,
+    'admin-interviewers': renderAdminInterviewers,
+    'admin-matches':      renderAdminMatches,
+    'admin-students':     renderAdminStudents,
+  };
+  if (pages[id]) pages[id](content);
+}
+
+// ══════════════════════════════════════════════════════
+// STUDENT — PROFILE
+// ══════════════════════════════════════════════════════
+async function renderStudentProfile(el) {
+  try {
+    const d = await api('GET', '/api/v1/students/me');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">My Profile</div><div class="page-subtitle">Your student information</div></div>
+        <button class="btn btn-amber" onclick="openEditProfile()">${iconPlus()} Edit Profile</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Personal Details</div>
+        <div class="profile-grid">
+          <div class="profile-field"><label>Full Name</label><div class="field-value">${d.name || '—'}</div></div>
+          <div class="profile-field"><label>Email</label><div class="field-value">${state.email}</div></div>
+          <div class="profile-field"><label>College</label><div class="field-value">${d.college || '—'}</div></div>
+          <div class="profile-field"><label>Branch</label><div class="field-value">${d.branch || '—'}</div></div>
+          <div class="profile-field"><label>Target Role</label><div class="field-value">${d.targetRole || '—'}</div></div>
+        </div>
+      </div>
+    `;
+  } catch(e) {
+    el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`;
+  }
+}
+
+function openEditProfile() {
+  openModal('Edit Profile', `
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="ep-name" placeholder="Your name"/></div>
+    <div class="form-group"><label class="form-label">College</label><input class="form-input" id="ep-college" placeholder="College"/></div>
+    <div class="form-group"><label class="form-label">Branch</label><input class="form-input" id="ep-branch" placeholder="Branch"/></div>
+    <div class="form-group"><label class="form-label">Target Role</label><input class="form-input" id="ep-target" placeholder="Target Role"/></div>
+  `, [
+    { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    { label: 'Save Changes', cls: 'btn-amber', fn: saveStudentProfile },
+  ]);
+}
+
+async function saveStudentProfile() {
+  const body = {
+    name: document.getElementById('ep-name').value,
+    college: document.getElementById('ep-college').value,
+    branch: document.getElementById('ep-branch').value,
+    targetRole: document.getElementById('ep-target').value,
+  };
+  try {
+    setLoading(true);
+    await api('PUT', '/api/v1/students/update', body);
+    toast('Profile updated');
+    closeModal();
+    navigateTo('profile');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { setLoading(false); }
+}
+
+// ══════════════════════════════════════════════════════
+// STUDENT — EXPERTISE
+// ══════════════════════════════════════════════════════
+async function renderExpertise(el) {
+  try {
+    const list = await api('GET', '/api/v1/students/expertises');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">Expertise</div><div class="page-subtitle">Your domains and subdomains used for matching</div></div>
+        <button class="btn btn-amber" onclick="openAddExpertise('student')">${iconPlus()} Add Expertise</button>
+      </div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No expertise added yet. Add domains to improve your match quality.</p></div>` :
+          list.map(e => `
+            <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+              <div style="font-weight:500;color:var(--text);margin-bottom:6px">${e.domain}</div>
+              <div class="tag-list">${e.subDomains?.map(s => `<span class="tag">${s}</span>`).join('') || ''}</div>
+            </div>
+          `).join('')}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+function openAddExpertise(who) {
+  const endpoint = who === 'student' ? '/api/v1/students/expertise' : '/api/v1/interviewers/expertise';
+  const page = who === 'student' ? 'expertise' : 'iexpertise';
+  openModal('Add Expertise', `
+    <div class="form-group"><label class="form-label">Domain</label><input class="form-input" id="exp-domain" placeholder="e.g. Backend"/></div>
+    <div class="form-group"><label class="form-label">Subdomains</label><input class="form-input" id="exp-subs" placeholder="Comma separated: Spring Boot, Redis, JPA"/></div>
+  `, [
+    { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    { label: 'Add', cls: 'btn-amber', fn: async () => {
+      const body = {
+        domain: document.getElementById('exp-domain').value,
+        subDomains: document.getElementById('exp-subs').value.split(',').map(s => s.trim()).filter(Boolean),
+      };
+      try {
+        setLoading(true);
+        await api('POST', endpoint, body);
+        toast('Expertise added');
+        closeModal();
+        navigateTo(page);
+      } catch(e) { toast(e.message, 'error'); }
+      finally { setLoading(false); }
+    }},
+  ]);
+}
+
+// ══════════════════════════════════════════════════════
+// STUDENT — SLOTS
+// ══════════════════════════════════════════════════════
+async function renderSlots(el) {
+  try {
+    const list = await api('GET', '/api/v1/students/slots');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">Availability</div><div class="page-subtitle">Your available time slots for interviews</div></div>
+        <button class="btn btn-amber" onclick="openAddSlot('student')">${iconPlus()} Add Slot</button>
+      </div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No slots added yet. Add your available times to get matched.</p></div>` :
+          `<div class="table-wrap"><table>
+            <thead><tr><th>Start</th><th>End</th><th>Status</th></tr></thead>
+            <tbody>${list.map(s => `
+              <tr>
+                <td>${fmtDate(s.startTime)}</td>
+                <td>${fmtDate(s.endTime)}</td>
+                <td>${badge(s.status)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+function openAddSlot(who) {
+  const endpoint = who === 'student' ? '/api/v1/students/addSlot' : '/api/v1/interviewers/addSlot';
+  const page = who === 'student' ? 'slots' : 'islots';
+  openModal('Add Availability Slot', `
+    <div class="form-group"><label class="form-label">Start Time</label><input class="form-input" type="datetime-local" id="slot-start"/></div>
+    <div class="form-group"><label class="form-label">End Time</label><input class="form-input" type="datetime-local" id="slot-end"/></div>
+  `, [
+    { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    { label: 'Add Slot', cls: 'btn-amber', fn: async () => {
+      const body = {
+        startTime: document.getElementById('slot-start').value,
+        endTime:   document.getElementById('slot-end').value,
+      };
+      try {
+        setLoading(true);
+        await api('POST', endpoint, body);
+        toast('Slot added');
+        closeModal();
+        navigateTo(page);
+      } catch(e) { toast(e.message, 'error'); }
+      finally { setLoading(false); }
+    }},
+  ]);
+}
+
+// ══════════════════════════════════════════════════════
+// STUDENT — REQUEST
+// ══════════════════════════════════════════════════════
+async function renderRequest(el) {
+  try {
+    const profile = await api('GET', '/api/v1/students/me');
+    const req = profile.interviewRequests?.find(r => r.status === 'PENDING') || profile.interviewRequests?.[0];
+    el.innerHTML = `
+      <div class="page-header"><div class="page-title">Interview Request</div><div class="page-subtitle">Create and manage your mock interview request</div></div>
+      <div class="card">
+        <div class="card-title">Request Status</div>
+        ${req ? `
+          <div class="row-between" style="margin-bottom:16px">
+            <div>
+              <div style="font-size:13px;color:var(--text2);margin-bottom:4px">Request #${req.id}</div>
+              ${badge(req.status)}
+            </div>
+            ${req.status === 'PENDING' ? `<button class="btn btn-red" onclick="cancelRequest(${req.id})">Cancel Request</button>` : ''}
+          </div>
+          <div style="font-size:13px;color:var(--text2)">Your request is being reviewed by the placement coordinator. You will receive an email once a match is found.</div>
+        ` : `
+          <div class="empty-state" style="padding:32px 0">
+            <p style="margin-bottom:16px">You don't have an active interview request.</p>
+            <button class="btn btn-amber" onclick="createRequest()">Request Mock Interview</button>
+          </div>
+        `}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+async function createRequest() {
+  try {
+    setLoading(true);
+    await api('POST', '/api/v1/students/interview-request');
+    toast('Interview request created');
+    navigateTo('request');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { setLoading(false); }
+}
+
+async function cancelRequest(id) {
+  try {
+    setLoading(true);
+    await api('DELETE', `/api/v1/students/${id}`);
+    toast('Request cancelled');
+    navigateTo('request');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { setLoading(false); }
+}
+
+// ══════════════════════════════════════════════════════
+// STUDENT — INTERVIEW
+// ══════════════════════════════════════════════════════
+async function renderStudentInterview(el) {
+  el.innerHTML = `
+    <div class="page-header"><div class="page-title">My Interview</div><div class="page-subtitle">View your scheduled interview and submit feedback</div></div>
+    <div class="card">
+      <div class="empty-state">
+        <p>Once a match is found and both parties accept, your interview details will appear here.</p>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════
+// INTERVIEWER — PROFILE
+// ══════════════════════════════════════════════════════
+async function renderInterviewerProfile(el) {
+  try {
+    const d = await api('GET', '/api/v1/interviewers/interviewer');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">My Profile</div><div class="page-subtitle">Your interviewer information</div></div>
+        <button class="btn btn-amber" onclick="openEditInterviewerProfile()">${iconPlus()} Edit</button>
+      </div>
+      <div class="card">
+        <div class="row-between" style="margin-bottom:20px">
+          <div class="card-title" style="margin:0">Profile Details</div>
+          <div class="row" style="gap:12px">
+            ${badge(d.status)}
+            ${d.status === 'APPROVED' ? `<span>${stars(d.overallRating || 0)}</span>` : ''}
+          </div>
+        </div>
+        ${d.status === 'PENDING' ? `<div style="background:var(--amber-dim);border:1px solid rgba(245,166,35,0.2);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--amber);margin-bottom:16px">⏳ Your profile is awaiting approval from the placement coordinator.</div>` : ''}
+        <div class="profile-grid">
+          <div class="profile-field"><label>Full Name</label><div class="field-value">${d.name || '—'}</div></div>
+          <div class="profile-field"><label>Email</label><div class="field-value">${state.email}</div></div>
+          <div class="profile-field"><label>Company</label><div class="field-value">${d.company || '—'}</div></div>
+          <div class="profile-field"><label>Experience</label><div class="field-value">${d.experienceInYears || '—'} years</div></div>
+          <div class="profile-field"><label>Total Reviews</label><div class="field-value">${d.totalReviews || 0}</div></div>
+        </div>
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+function openEditInterviewerProfile() {
+  openModal('Edit Profile', `
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="ip-name" placeholder="Your name"/></div>
+    <div class="form-group"><label class="form-label">Company</label><input class="form-input" id="ip-company" placeholder="Company"/></div>
+    <div class="form-group"><label class="form-label">Broad Expertise Branch</label><input class="form-input" id="ip-branch" placeholder="e.g. Backend"/></div>
+    <div class="form-group"><label class="form-label">Years of Experience</label><input class="form-input" type="number" id="ip-exp" step="0.5" min="0" placeholder="5"/></div>
+  `, [
+    { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    { label: 'Save', cls: 'btn-amber', fn: async () => {
+      const body = {
+        name: document.getElementById('ip-name').value,
+        company: document.getElementById('ip-company').value,
+        broadExpertiseBranch: document.getElementById('ip-branch').value,
+        experienceInYears: parseFloat(document.getElementById('ip-exp').value) || 0,
+      };
+      try {
+        setLoading(true);
+        await api('PUT', '/api/v1/interviewers/update/', body);
+        toast('Profile updated');
+        closeModal();
+        navigateTo('iprofile');
+      } catch(e) { toast(e.message, 'error'); }
+      finally { setLoading(false); }
+    }},
+  ]);
+}
+
+// ══════════════════════════════════════════════════════
+// INTERVIEWER — EXPERTISE & SLOTS
+// ══════════════════════════════════════════════════════
+async function renderIExpertise(el) {
+  try {
+    const list = await api('GET', '/api/v1/interviewers/expertises/all');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">Expertise</div><div class="page-subtitle">Your domains used for student matching</div></div>
+        <button class="btn btn-amber" onclick="openAddExpertise('interviewer')">${iconPlus()} Add</button>
+      </div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No expertise added yet.</p></div>` :
+          list.map(e => `
+            <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+              <div style="font-weight:500;color:var(--text);margin-bottom:6px">${e.domain}</div>
+              <div class="tag-list">${e.subDomains?.map(s => `<span class="tag">${s}</span>`).join('') || ''}</div>
+            </div>
+          `).join('')}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+async function renderISlots(el) {
+  try {
+    const list = await api('GET', '/api/v1/interviewers/slots');
+    el.innerHTML = `
+      <div class="page-header row-between">
+        <div><div class="page-title">Availability</div><div class="page-subtitle">Your available time slots</div></div>
+        <button class="btn btn-amber" onclick="openAddSlot('interviewer')">${iconPlus()} Add Slot</button>
+      </div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No slots added.</p></div>` :
+          `<div class="table-wrap"><table>
+            <thead><tr><th>Start</th><th>End</th><th>Status</th></tr></thead>
+            <tbody>${list.map(s => `
+              <tr>
+                <td>${fmtDate(s.startTime)}</td>
+                <td>${fmtDate(s.endTime)}</td>
+                <td>${badge(s.status)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+// ══════════════════════════════════════════════════════
+// INTERVIEWER — INTERVIEWS
+// ══════════════════════════════════════════════════════
+async function renderIInterviews(el) {
+  el.innerHTML = `
+    <div class="page-header"><div class="page-title">My Interviews</div><div class="page-subtitle">Pending matches and scheduled interviews</div></div>
+    <div class="card">
+      <div class="empty-state"><p>Your matched interviews will appear here. Check back after the admin triggers matching.</p></div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════
+// ADMIN — REQUESTS
+// ══════════════════════════════════════════════════════
+async function renderAdminRequests(el) {
+  try {
+    const list = await api('GET', '/placement-admin/interview-requests/pending');
+    el.innerHTML = `
+      <div class="page-header"><div class="page-title">Pending Requests</div><div class="page-subtitle">Interview requests awaiting matching</div></div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No pending interview requests.</p></div>` :
+          `<div class="table-wrap"><table>
+            <thead><tr><th>Request ID</th><th>Student</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>${list.map(r => `
+              <tr>
+                <td><span style="font-family:'DM Mono',monospace;color:var(--amber)">#${r.id}</span></td>
+                <td>${r.student?.name || r.studentId || '—'}</td>
+                <td>${badge(r.status)}</td>
+                <td>
+                  <button class="btn btn-blue" onclick="triggerMatch(${r.id})">Trigger Match</button>
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+async function triggerMatch(requestId) {
+  try {
+    setLoading(true);
+    const match = await api('POST', `/placement-admin/match-request/${requestId}`);
+    toast(match.status === 'FOUND' ? `Match found! Match ID: ${match.id}` : 'No match found. Retry later.');
+    navigateTo('admin-matches');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { setLoading(false); }
+}
+
+// ══════════════════════════════════════════════════════
+// ADMIN — INTERVIEWERS
+// ══════════════════════════════════════════════════════
+async function renderAdminInterviewers(el) {
+  try {
+    const list = await api('GET', '/placement-admin/interviewers/pending');
+    el.innerHTML = `
+      <div class="page-header"><div class="page-title">Approve Interviewers</div><div class="page-subtitle">Interviewers awaiting approval — must have 3+ years experience</div></div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No interviewers pending approval.</p></div>` :
+          `<div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>Company</th><th>Experience</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>${list.map(i => `
+              <tr>
+                <td style="color:var(--text)">${i.name || '—'}</td>
+                <td>${i.company || '—'}</td>
+                <td>${i.experienceInYears || '—'} yrs</td>
+                <td>${badge(i.status)}</td>
+                <td><button class="btn btn-green" onclick="approveInterviewer(${i.id})">Approve</button></td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+async function approveInterviewer(id) {
+  try {
+    setLoading(true);
+    const approved = await api('POST', `/placement-admin/approve-interviewer/${id}`);
+    toast(approved ? 'Interviewer approved' : 'Not eligible — less than 3 years experience', approved ? 'success' : 'error');
+    navigateTo('admin-interviewers');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { setLoading(false); }
+}
+
+// ══════════════════════════════════════════════════════
+// ADMIN — MATCHES
+// ══════════════════════════════════════════════════════
+async function renderAdminMatches(el) {
+  el.innerHTML = `
+    <div class="page-header"><div class="page-title">Matches</div><div class="page-subtitle">Manage matches — send acceptance requests and create interview sessions</div></div>
+    <div class="card">
+      <div class="empty-state">
+        <p>Trigger matching from the Pending Requests page. Matches will appear here once created.</p>
+        <button class="btn btn-amber" style="margin-top:16px" onclick="navigateTo('admin-requests')">Go to Pending Requests</button>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════
+// ADMIN — STUDENTS
+// ══════════════════════════════════════════════════════
+async function renderAdminStudents(el) {
+  try {
+    const list = await api('GET', '/placement-admin/students/all');
+    el.innerHTML = `
+      <div class="page-header"><div class="page-title">All Students</div><div class="page-subtitle">${list?.length || 0} registered students</div></div>
+      <div class="card">
+        ${!list?.length ? `<div class="empty-state"><p>No students registered yet.</p></div>` :
+          `<div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>College</th><th>Branch</th><th>Target Role</th></tr></thead>
+            <tbody>${list.map(s => `
+              <tr>
+                <td style="color:var(--text)">${s.name || '—'}</td>
+                <td>${s.college || '—'}</td>
+                <td>${s.branch || '—'}</td>
+                <td>${s.targetRole || '—'}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>`}
+      </div>
+    `;
+  } catch(e) { el.innerHTML = `<div class="card"><div class="empty-state"><p>${e.message}</p></div></div>`; }
+}
+
+// ══════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════
+if (state.token) {
+  initApp();
+}
+</script>
+</body>
+</html>
